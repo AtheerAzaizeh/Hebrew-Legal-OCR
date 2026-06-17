@@ -1,0 +1,36 @@
+# Local development stack. Production uses Supabase (set DATABASE_URL + SUPABASE_*).
+# The pgvector image ships the `vector` extension required by the initial migration.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: legal
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/legal
+      JWT_SECRET: change-me-in-production
+      LLM_PROVIDER: stub
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8000:8000"
+    # Run migrations then start the API.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  pgdata:
