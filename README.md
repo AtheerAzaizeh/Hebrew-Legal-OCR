@@ -71,6 +71,26 @@ Cells 12–20 let the model learn Israeli law and draft documents:
 > to assist licensed lawyers — not advice to act unlawfully. Verify all
 > generated legal text with a qualified professional before any real use.
 
+## Part III — Court rulings & evaluation
+
+Cells 21–23 add real case law and a quality harness:
+
+- **`IsraeliSupremeCourtVerdicts`** — pulls published verdicts from the Judicial
+  Authority portal (`supremedecisions.court.gov.il`), extracts `.docx`/`.pdf`
+  text, and feeds them into the corpus. Uses the polite client's cached POST +
+  binary download. The portal's request schema is undocumented and may change —
+  if you get no results, inspect the `Search` XHR in browser DevTools and adjust
+  `_build_payload` / field names.
+- **`LegalEvalHarness`** — evaluates Q&A and drafting:
+  - Retrieval: Recall@k, MRR@k (vs. gold source ids).
+  - Answer similarity: char-F1 (chrF-style, robust for Hebrew) + token-F1;
+    optional ROUGE/BERTScore.
+  - LLM-as-judge: 1–5 rubric for groundedness / relevance / completeness /
+    legal accuracy.
+  - Drafting: structural checks (required sections, numbered clauses, citations,
+    length).
+  - Supports **before/after** comparison to prove fine-tuning helped.
+
 ### Run order (Colab)
 
 1. Part I cells (setup → pipeline).
