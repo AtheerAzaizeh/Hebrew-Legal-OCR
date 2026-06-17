@@ -20,9 +20,14 @@ from app.models.schemas import (
     MessageOut,
 )
 from app.models.tables import Conversation, Message, User
+from app.services import rag_service
 from app.services.llm.base import ChatMessage
 from app.services.llm.factory import get_llm_provider
-from app.services.prompts import CHAT_SYSTEM_PROMPT
+from app.services.prompts import (
+    CHAT_SYSTEM_PROMPT,
+    RAG_SYSTEM_PROMPT,
+    build_rag_user_prompt,
+)
 
 router = APIRouter(prefix="/conversations", tags=["chat"])
 
@@ -98,7 +103,17 @@ async def post_message(
     db.add(user_msg)
     await db.commit()
 
-    # Build context from the full conversation history.
+    # Retrieve grounding chunks from the user's documents (hybrid search).
+    retrieved = []
+    if payload.use_rag:
+        retrieved = await rag_service.retrieve(
+            db,
+            current_user.id,
+            payload.content,
+            document_ids=payload.document_ids,
+        )
+
+    # Prior conversation turns provide dialogue context.
     history = (
         await db.execute(
             select(Message)
@@ -107,14 +122,31 @@ async def post_message(
         )
     ).scalars().all()
 
-    messages: list[ChatMessage] = [{"role": "system", "content": CHAT_SYSTEM_PROMPT}]
-    messages += [{"role": m.role, "content": m.content} for m in history]
+    if retrieved:
+        context = rag_service.build_context(retrieved)
+        messages: list[ChatMessage] = [
+            {"role": "system", "content": RAG_SYSTEM_PROMPT}
+        ]
+        messages += [
+            {"role": m.role, "content": m.content} for m in history[:-1]
+        ]
+        messages.append(
+            {"role": "user", "content": build_rag_user_prompt(payload.content, context)}
+        )
+        sources = rag_service.sources_payload(retrieved)
+    else:
+        messages = [{"role": "system", "content": CHAT_SYSTEM_PROMPT}]
+        messages += [{"role": m.role, "content": m.content} for m in history]
+        sources = None
 
     provider = get_llm_provider()
     reply_text = await provider.chat(messages)
 
     assistant_msg = Message(
-        conversation_id=conversation_id, role="assistant", content=reply_text
+        conversation_id=conversation_id,
+        role="assistant",
+        content=reply_text,
+        sources=sources,
     )
     db.add(assistant_msg)
     await db.commit()

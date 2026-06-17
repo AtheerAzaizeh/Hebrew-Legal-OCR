@@ -43,6 +43,17 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 1024
     llm_temperature: float = 0.2
 
+    # --- Embeddings / RAG ---
+    # "stub" = deterministic hashed bag-of-words (no model download, used in dev/tests).
+    # "e5"   = sentence-transformers multilingual-e5 (install extras: pip install -e ".[ml]").
+    embed_provider: str = "stub"
+    embed_model: str = "intfloat/multilingual-e5-base"
+    embed_dim: int = 768  # e5-base hidden size; keep in sync with the chunk column
+    chunk_size: int = 800
+    chunk_overlap: int = 120
+    rag_top_k: int = 5
+    ocr_lang: str = "heb"
+
     # --- CORS ---
     cors_origins: str = "http://localhost:3000"
 

@@ -62,6 +62,10 @@ class ConversationOut(BaseModel):
 
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1)
+    # When true (default) the assistant grounds its answer in the user's documents.
+    use_rag: bool = True
+    # Optional: restrict retrieval to specific documents (defaults to all the user's).
+    document_ids: list[uuid.UUID] | None = None
 
 
 class MessageOut(BaseModel):

@@ -7,26 +7,15 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Up
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import SessionLocal, get_db
+from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.models.schemas import DocumentDetail, DocumentOut
 from app.models.tables import Document, User
+from app.services.ingestion import process_document
 from app.services.storage_service import get_storage
-from app.services.text_extract import detect_doc_type, extract_text
+from app.services.text_extract import detect_doc_type
 
 router = APIRouter(prefix="/documents", tags=["documents"])
-
-
-async def _extract_in_background(document_id: uuid.UUID, data: bytes, doc_type: str) -> None:
-    """Extract text and update the document row (own session — runs post-response)."""
-    extract_status, text = extract_text(data, doc_type)
-    async with SessionLocal() as db:
-        doc = await db.get(Document, document_id)
-        if doc is None:
-            return
-        doc.status = extract_status
-        doc.extracted_text = text
-        await db.commit()
 
 
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
@@ -58,7 +47,8 @@ async def upload_document(
     await db.commit()
     await db.refresh(doc)
 
-    background_tasks.add_task(_extract_in_background, doc.id, data, doc_type)
+    # Full pipeline: extract/OCR -> chunk -> embed -> store chunks -> set status.
+    background_tasks.add_task(process_document, doc.id, data, doc_type)
     return doc
 
 
