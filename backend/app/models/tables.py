@@ -120,3 +120,40 @@ class Job(Base):
     result_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class LegalCorpus(Base):
+    """A source document in the Israeli legal knowledge base (Phase 3)."""
+
+    __tablename__ = "legal_corpus"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_uuid)
+    source: Mapped[str] = mapped_column(String(128))  # e.g. he.wikisource.org
+    doc_type: Mapped[str] = mapped_column(String(64))  # statute | verdict | dataset | corpus
+    title: Mapped[str] = mapped_column(String(512))
+    text: Mapped[str] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    license: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    content_hash: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    chunks: Mapped[list["LegalCorpusChunk"]] = relationship(
+        back_populates="corpus", cascade="all, delete-orphan"
+    )
+
+
+class LegalCorpusChunk(Base):
+    """A chunk of a legal-corpus document plus its embedding (Phase 3 — RAG)."""
+
+    __tablename__ = "legal_corpus_chunks"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_uuid)
+    corpus_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("legal_corpus.id", ondelete="CASCADE"), index=True
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(EmbeddingType, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    corpus: Mapped["LegalCorpus"] = relationship(back_populates="chunks")

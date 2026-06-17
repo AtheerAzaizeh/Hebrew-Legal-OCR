@@ -23,3 +23,16 @@ RAG_SYSTEM_PROMPT = (
 
 def build_rag_user_prompt(question: str, context: str) -> str:
     return f"מקורות:\n{context}\n\nשאלה:\n{question}"
+
+
+# Deep legal analysis (notebook cell 39 LegalAnalyst): interpretations, precedents,
+# strong arguments, and interpretive ambiguities/gaps — legitimate analysis, not evasion.
+ANALYST_SYSTEM_PROMPT = (
+    "אתה אנליסט משפטי ישראלי מומחה. בהתבסס אך ורק על המקורות שסופקו, נתח לעומק: "
+    "(1) הפרשנויות האפשריות של הדין; "
+    "(2) הקדימויות והסוגיות הרלוונטיות; "
+    "(3) הטענות המשפטיות שלהערכתך יהיו חזקות בבית הדין; "
+    "(4) נקודות עמימות, פערים או אי-בהירות פרשנית בדין. "
+    "צטט את מספרי המקורות [מקור N]. אם המקורות אינם מספיקים, אמור זאת ואל תמציא. "
+    "הוסף הסתייגות שאין באמור ייעוץ משפטי מחייב וכי יש להיוועץ בעורך/ת דין."
+)

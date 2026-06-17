@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -62,9 +63,13 @@ class ConversationOut(BaseModel):
 
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1)
-    # When true (default) the assistant grounds its answer in the user's documents.
+    # When true (default) the assistant grounds its answer in retrieved sources.
     use_rag: bool = True
-    # Optional: restrict retrieval to specific documents (defaults to all the user's).
+    # Retrieval scope: "documents" (user files), "law" (knowledge base), or "both".
+    scope: Literal["documents", "law", "both"] = "both"
+    # "qa" = grounded answer; "analyze" = deep legal/loophole analysis.
+    mode: Literal["qa", "analyze"] = "qa"
+    # Optional: restrict document retrieval to specific documents.
     document_ids: list[uuid.UUID] | None = None
 
 

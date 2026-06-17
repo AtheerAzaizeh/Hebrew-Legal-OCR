@@ -24,6 +24,7 @@ from app.services import rag_service
 from app.services.llm.base import ChatMessage
 from app.services.llm.factory import get_llm_provider
 from app.services.prompts import (
+    ANALYST_SYSTEM_PROMPT,
     CHAT_SYSTEM_PROMPT,
     RAG_SYSTEM_PROMPT,
     build_rag_user_prompt,
@@ -103,13 +104,14 @@ async def post_message(
     db.add(user_msg)
     await db.commit()
 
-    # Retrieve grounding chunks from the user's documents (hybrid search).
+    # Hybrid retrieval over the chosen scope (user documents and/or knowledge base).
     retrieved = []
     if payload.use_rag:
         retrieved = await rag_service.retrieve(
             db,
             current_user.id,
             payload.content,
+            scope=payload.scope,
             document_ids=payload.document_ids,
         )
 
@@ -124,12 +126,9 @@ async def post_message(
 
     if retrieved:
         context = rag_service.build_context(retrieved)
-        messages: list[ChatMessage] = [
-            {"role": "system", "content": RAG_SYSTEM_PROMPT}
-        ]
-        messages += [
-            {"role": m.role, "content": m.content} for m in history[:-1]
-        ]
+        system = ANALYST_SYSTEM_PROMPT if payload.mode == "analyze" else RAG_SYSTEM_PROMPT
+        messages: list[ChatMessage] = [{"role": "system", "content": system}]
+        messages += [{"role": m.role, "content": m.content} for m in history[:-1]]
         messages.append(
             {"role": "user", "content": build_rag_user_prompt(payload.content, context)}
         )
