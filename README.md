@@ -127,6 +127,23 @@ holds ~751K court documents); use `CourtPDFCollector` only for newer documents.
 `HeNLP/HeDC4` (Hebrew Common Crawl, Apache-2.0) is wired in as an optional
 `build_full_corpus(limits={"hedc4": N})` source for general-domain Hebrew.
 
+## Part V — Fine-tune Legal-heBERT into a legal retriever
+
+Cells 29–32 turn `avichr/Legal-heBERT` (an MLM encoder) into a strong legal
+bi-encoder with contrastive learning:
+
+- **`build_retrieval_pairs`** — assembles `(query, passage)` positives from the
+  instruction QA set, `(title → passage)` weak pairs, and optional
+  LLM-generated queries (GenQ).
+- **`LegalRetrieverTrainer`** — wraps the model as a `SentenceTransformer`
+  (Transformer + mean Pooling) and trains with `MultipleNegativesRankingLoss`
+  (in-batch negatives).
+- **`make_ir_evaluator` / `compare_retrievers`** — `InformationRetrievalEvaluator`
+  (Recall@k, MRR, nDCG) for before/after comparison.
+- **`SentenceTransformerEmbedder`** — drop-in RAG embedder for the trained model.
+- **`RUN_RETRIEVER_FT`** flag — set `True` in Colab to run the whole recipe:
+  build pairs → baseline → train → re-evaluate → swap into RAG → re-index.
+
 ### Run order (Colab)
 
 1. Part I cells (setup → pipeline).
