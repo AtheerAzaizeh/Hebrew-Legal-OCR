@@ -80,3 +80,32 @@ class MessageOut(BaseModel):
     content: str
     sources: dict | list | None = None
     created_at: datetime
+
+
+# --- Summarization & review (Phase 4) ---
+class SummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_id: uuid.UUID
+    summary: str
+    key_points: str
+    risks: str
+    created_at: datetime
+
+
+# --- Drafting (Phase 5) ---
+class DraftCreate(BaseModel):
+    doc_type: str = Field(min_length=1, max_length=128)
+    title: str | None = None
+    parties: str | None = None
+    facts: str | None = None
+    instructions: str | None = None
+
+
+class DraftOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    doc_type: str
+    title: str
+    content: str
+    created_at: datetime

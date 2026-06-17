@@ -1,11 +1,11 @@
-# المساعد القانوني العبري — تطبيق الويب (المراحل 0–3)
+# المساعد القانوني العبري — تطبيق الويب (المراحل 0–5)
 
 شريحة عمودية تعمل end-to-end: تسجيل دخول (JWT) → رفع مستند يُحفظ في قاعدة البيانات
 والتخزين → **OCR/استخراج نص → تقطيع → تضمين في pgvector** → محادثة **RAG مع اقتباس المصادر**،
 مع طبقتي تجريد (نموذج LLM + مزوّد تضمين) جاهزتين لربط DictaLM/e5 الحقيقيين.
 
-> الـ notebook الأصلي (`ORC-He.ipynb`) يبقى كما هو؛ بقية منطقه (التلخيص، الصياغة،
-> الترجمة، تحويل الصيغ) سيُهاجَر في المراحل 4–7.
+> الـ notebook الأصلي (`ORC-He.ipynb`) يبقى كما هو؛ بقية منطقه (الترجمة، تحويل الصيغ)
+> سيُهاجَر في المرحلتين 6–7.
 
 ## البنية
 - `backend/` — FastAPI + SQLAlchemy(async) + Alembic.
@@ -82,6 +82,14 @@ python -m ingestion.load_corpus --source levmuchnik --max-docs 2000 --hf-token h
 - `mode`: `qa` (إجابة مستندة) / `analyze` (تحليل قانوني عميق + ثغرات تفسيرية).
 - `use_rag`: تعطيل الاسترجاع، و`document_ids` لحصر مستندات بعينها.
 
+## التلخيص والمراجعة والصياغة (المرحلتان 4 و5)
+- **تلخيص ومراجعة مستند** (هرمي map-reduce): `POST /documents/{id}/summarize` يُرجع
+  `{summary, key_points, risks}` ويُخزّنه (idempotent)؛ `GET /documents/{id}/summary` لجلبه.
+  يتطلب أن يكون المستند بحالة `ready`.
+- **صياغة مستند قانوني**: `POST /drafts` بـ `{doc_type, title?, parties?, facts?, instructions?}`
+  يُنشئ طيوطة عبرية مهيكلة، مستندة إلى قانون قاعدة المعرفة (RAG) مع وسم `[שדה חסר]` للحقول الناقصة.
+  `GET /drafts` و`GET /drafts/{id}` للقائمة والجلب.
+
 ## الاستضافة على Supabase
 1. أنشئ مشروع Supabase، وفعّل امتداد `vector` (الهجرة تفعّله تلقائياً).
 2. ضع رابط الاتصال في `DATABASE_URL` (بصيغة `postgresql+asyncpg://...`).
@@ -94,7 +102,9 @@ python -m ingestion.load_corpus --source levmuchnik --max-docs 2000 --hf-token h
 - `POST /documents` · `GET /documents` · `GET /documents/{id}`
 - `POST /conversations` · `GET /conversations`
 - `GET /conversations/{id}/messages` · `POST /conversations/{id}/messages`
+- `POST /documents/{id}/summarize` · `GET /documents/{id}/summary`
+- `POST /drafts` · `GET /drafts` · `GET /drafts/{id}`
 
 ## خارج نطاق هذه المرحلة (مؤجَّل)
-التلخيص والمراجعة (المرحلة 4)، صياغة المستندات (5)، الترجمة (6)، تحويل الصيغ (7),
+الترجمة القانونية عربي/إنجليزي/عبري (المرحلة 6)، تحويل الصيغ صورة↔Word↔PDF (7),
 وCelery/Redis لتوسيع المهام الثقيلة عند الحاجة.

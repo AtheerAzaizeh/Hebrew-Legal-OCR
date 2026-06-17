@@ -36,3 +36,47 @@ ANALYST_SYSTEM_PROMPT = (
     "צטט את מספרי המקורות [מקור N]. אם המקורות אינם מספיקים, אמור זאת ואל תמציא. "
     "הוסף הסתייגות שאין באמור ייעוץ משפטי מחייב וכי יש להיוועץ בעורך/ת דין."
 )
+
+# --- Phase 4: summarization & review (hierarchical / map-reduce) ---
+SUMMARY_SYSTEM_PROMPT = (
+    "אתה עוזר משפטי ישראלי. סכם את הטקסט המשפטי בעברית ברורה ותמציתית, "
+    "תוך שמירה על דיוק משפטי ועל המונחים המקצועיים. אל תוסיף מידע שאינו בטקסט."
+)
+KEYPOINTS_SYSTEM_PROMPT = (
+    "אתה עוזר משפטי. חלץ מהטקסט את הנקודות המשפטיות המרכזיות כרשימה תמציתית "
+    "(צדדים, התחייבויות עיקריות, מועדים, סכומים, תנאים מהותיים)."
+)
+RISKS_SYSTEM_PROMPT = (
+    "אתה עוזר משפטי לבדיקת מסמכים. זהה ברשימה: סיכונים משפטיים, סעיפים בעייתיים או "
+    "חד-צדדיים, אי-בהירויות, והשמטות מהותיות שכדאי להשלים. אם אין — ציין זאת."
+)
+
+
+# --- Phase 5: legal document drafting (notebook cell 39 LegalDrafter) ---
+def drafter_system_prompt(doc_type: str) -> str:
+    return (
+        f"אתה עורך דין ישראלי. נסח טיוטה של '{doc_type}' בעברית משפטית תקנית ומובנית, "
+        "עם סעיפים ממוספרים וכותרות. סמן כל פרט חסר ב-[שדה חסר]. "
+        "אם צורפו מקורות משפטיים, בסס עליהם וצטט [מקור N]. "
+        "הוסף הסתייגות שמדובר בטיוטה הדורשת בדיקת עורך/ת דין מוסמך/ת."
+    )
+
+
+def build_draft_user_prompt(
+    doc_type: str,
+    parties: str | None,
+    facts: str | None,
+    instructions: str | None,
+    context: str,
+) -> str:
+    parts = [f"סוג המסמך: {doc_type}"]
+    if parties:
+        parts.append(f"הצדדים: {parties}")
+    if facts:
+        parts.append(f"העובדות והפרטים: {facts}")
+    if instructions:
+        parts.append(f"הנחיות נוספות: {instructions}")
+    if context:
+        parts.append(f"מקורות משפטיים רלוונטיים:\n{context}")
+    parts.append("נסח כעת את הטיוטה המלאה.")
+    return "\n\n".join(parts)

@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.api.routes import auth, chat, documents
+from app.api.routes import auth, chat, documents, drafts
 from app.core.config import settings
 from app.core.db import engine
 
@@ -38,6 +38,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
+app.include_router(drafts.router)
 
 
 @app.get("/health", tags=["health"])

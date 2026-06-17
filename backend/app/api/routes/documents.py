@@ -9,10 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.deps import get_current_user
-from app.models.schemas import DocumentDetail, DocumentOut
+from app.models.schemas import DocumentDetail, DocumentOut, SummaryOut
 from app.models.tables import Document, User
 from app.services.ingestion import process_document
 from app.services.storage_service import get_storage
+from app.services.summarization_service import summarize_document
 from app.services.text_extract import detect_doc_type
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -76,3 +77,49 @@ async def get_document(
     if doc is None or doc.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Document not found")
     return doc
+
+
+async def _owned_ready_document(
+    document_id: uuid.UUID, db: AsyncSession, user: User
+) -> Document:
+    doc = await db.get(Document, document_id)
+    if doc is None or doc.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if doc.status != "ready" or not doc.extracted_text:
+        raise HTTPException(
+            status_code=409, detail="Document has no extracted text yet (status != ready)"
+        )
+    return doc
+
+
+@router.post("/{document_id}/summarize", response_model=SummaryOut)
+async def summarize(
+    document_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    doc = await _owned_ready_document(document_id, db, current_user)
+    return await summarize_document(db, doc)
+
+
+@router.get("/{document_id}/summary", response_model=SummaryOut)
+async def get_summary(
+    document_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from sqlalchemy import select
+
+    from app.models.tables import DocumentSummary
+
+    doc = await db.get(Document, document_id)
+    if doc is None or doc.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    summary = (
+        await db.execute(
+            select(DocumentSummary).where(DocumentSummary.document_id == document_id)
+        )
+    ).scalar_one_or_none()
+    if summary is None:
+        raise HTTPException(status_code=404, detail="No summary yet — call /summarize")
+    return summary
