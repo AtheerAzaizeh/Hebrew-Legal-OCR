@@ -48,6 +48,37 @@ pipeline.record_feedback(doc.raw_text, gold_text)  # teach the model
 pipeline.improve()                                 # fine-tune + hot-swap + eval
 ```
 
+## Part II — Israeli legal knowledge & drafting
+
+Cells 12–20 let the model learn Israeli law and draft documents:
+
+- **Data collection** (`LegalCorpusCollector`) from open sources only —
+  Hebrew Wikisource statutes (CC-BY-SA), `data.gov.il` open data, and
+  HuggingFace datasets — via a `PoliteClient` that respects `robots.txt`,
+  rate-limits, retries, and caches. Paywalled DBs (Nevo/Takdin) are **not**
+  scraped; a `LicensedDBConnector` stub is provided for your own licensed feed.
+- **Instruction dataset** (`InstructionDatasetBuilder`): turns the corpus into
+  `(instruction → output)` pairs, including optional self-instruct legal Q&A and
+  **legal-strategy / precedent analysis** examples.
+- **Domain fine-tuning** (`LegalDomainTuner`): LoRA SFT on the legal
+  instructions, reusing the Part I training engine; hot-swappable adapter.
+- **Grounded generation**: `LegalAnalyst.answer` / `.analyze_strategy` and
+  `LegalDrafter.draft` use RAG over the vector store so outputs cite real
+  retrieved statutes/rulings instead of hallucinating.
+
+> **Scope & ethics.** The "loophole" capability is implemented as statutory and
+> precedent **analysis** (applicable arguments, ambiguities, how courts ruled),
+> to assist licensed lawyers — not advice to act unlawfully. Verify all
+> generated legal text with a qualified professional before any real use.
+
+### Run order (Colab)
+
+1. Part I cells (setup → pipeline).
+2. `collector.run()` to build the corpus, then ingest/index documents.
+3. `InstructionDatasetBuilder(...).build(use_self_instruct=True)`.
+4. `legal_tuner.train(legal_instructions)` then `corrector.load_adapter(LEGAL_ADAPTER_DIR)`.
+5. Use `analyst` / `drafter`.
+
 ## Notes on the rewrite
 
 This version replaces an earlier prototype that:
