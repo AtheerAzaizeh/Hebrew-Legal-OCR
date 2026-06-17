@@ -100,6 +100,33 @@ formal/legislative Hebrew for domain adaptation and **legislative-intent**
 context that aids statutory interpretation. Configs: `protocols`,
 `all_features_sentences`, `no_morph_all_features_sentences`.
 
+## Part IV — More sources, legal embeddings & one-shot collection
+
+Cells 25–28:
+
+- **`LevMuchnikSupremeCourt`** — `LevMuchnik/SupremeCourtOfIsrael`, a ~751K-document
+  2022 snapshot of Supreme Court verdicts/decisions (OpenRAIL). **This is the
+  recommended bulk court source** — far more reliable than scraping the live
+  site, which only adds post-2022 documents.
+- **`LegalHeBERTEmbedder`** — optional domain embedder using `avichr/Legal-heBERT`
+  (110M Hebrew legal BERT). Drop-in `TextEmbedder` replacement; also the right
+  base to fine-tune a legal retriever/classifier. Default retriever stays
+  multilingual-e5 (trained for search); see the trade-off note in the cell.
+- **`CourtPDFCollector`** — downloads + extracts PDFs you collect from
+  `supreme.court.gov.il` (post-2022 gap-filling), respecting robots.txt.
+- **`build_full_corpus()` / `prepare_everything()`** — one call to run every
+  connector, index the corpus for RAG, and build the instruction set. Gated by
+  `RUN_PIPELINE` (set `True` in Colab to execute).
+
+### On scraping `fullsearch.aspx`
+It's a stateful ASP.NET WebForms search with no public API — brittle and
+ToS-sensitive to scrape. **Use the LevMuchnik dataset for the bulk** (it already
+holds ~751K court documents); use `CourtPDFCollector` only for newer documents.
+
+### Other useful Hebrew corpora (NNLP-IL list)
+`HeNLP/HeDC4` (Hebrew Common Crawl, Apache-2.0) is wired in as an optional
+`build_full_corpus(limits={"hedc4": N})` source for general-domain Hebrew.
+
 ### Run order (Colab)
 
 1. Part I cells (setup → pipeline).
