@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 
 # --- Auth ---
@@ -108,4 +108,30 @@ class DraftOut(BaseModel):
     doc_type: str
     title: str
     content: str
+    created_at: datetime
+
+
+# --- Translation (Phase 6) ---
+class TranslateRequest(BaseModel):
+    text: str | None = None
+    document_id: uuid.UUID | None = None
+    source_lang: Literal["he", "ar", "en"]
+    target_lang: Literal["he", "ar", "en"]
+
+    @model_validator(mode="after")
+    def _need_input(self):
+        if not self.text and not self.document_id:
+            raise ValueError("Provide either 'text' or 'document_id'")
+        if self.source_lang == self.target_lang:
+            raise ValueError("source_lang and target_lang must differ")
+        return self
+
+
+class TranslationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_id: uuid.UUID | None = None
+    source_lang: str
+    target_lang: str
+    translated_text: str
     created_at: datetime

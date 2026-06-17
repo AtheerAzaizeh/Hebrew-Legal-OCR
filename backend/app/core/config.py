@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     rag_top_k: int = 5
     ocr_lang: str = "heb"
 
+    # --- Translation ---
+    # "stub" = marked passthrough (dev/tests). "nllb" = facebook NLLB-200 (extras: [ml]).
+    translate_provider: str = "stub"
+    nllb_model: str = "facebook/nllb-200-distilled-600M"
+
     # --- CORS ---
     cors_origins: str = "http://localhost:3000"
 
