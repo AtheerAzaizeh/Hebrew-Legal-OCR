@@ -1,0 +1,16 @@
+transformers>=4.44
+datasets>=2.20
+evaluate>=0.4
+jiwer>=3.0
+accelerate>=0.33
+peft>=0.12
+bitsandbytes>=0.43
+sentence-transformers>=3.0
+torch>=2.2
+torchvision
+opencv-python-headless>=4.9
+pillow>=10.0
+numpy>=1.26,<2.0
+pytesseract>=0.3.10
+pinecone>=5.0
+# System package (install via apt): tesseract-ocr tesseract-ocr-heb
