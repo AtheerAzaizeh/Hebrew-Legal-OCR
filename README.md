@@ -91,6 +91,15 @@ Cells 21–23 add real case law and a quality harness:
     length).
   - Supports **before/after** comparison to prove fine-tuning helped.
 
+### Supporting corpus — Knesset proceedings
+
+`KnessetCorpusConnector` (cell 24) pulls `HaifaCLGroup/KnessetCorpus` (~30M+
+sentences of Israeli parliamentary proceedings, 1992–2024). This is **not** a
+primary legal source (not statutes or rulings) — it complements them with
+formal/legislative Hebrew for domain adaptation and **legislative-intent**
+context that aids statutory interpretation. Configs: `protocols`,
+`all_features_sentences`, `no_morph_all_features_sentences`.
+
 ### Run order (Colab)
 
 1. Part I cells (setup → pipeline).
