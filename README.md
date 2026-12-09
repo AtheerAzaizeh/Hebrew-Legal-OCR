@@ -14,6 +14,16 @@ image → OCREngine (Tesseract heb + preprocessing)
                                                        ↘ adapter hot-swap → re-evaluate (CER/WER)
 ```
 
+## Status
+
+| Part | State |
+| --- | --- |
+| OCR (preprocessing and Tesseract `heb`) | Tested on generated Hebrew legal text: CER 0% on a clean page, 4.9% on a degraded copy (lower resolution, 1.2° rotation, blur, noise, JPEG) |
+| CER / WER evaluation | Tested with jiwer 3.1 and 4.0 |
+| LLM corrector, LoRA training, retrieval, legal modules | Checked for syntax and undefined names; running them needs a GPU (for example Colab) and the model downloads |
+
+The notebook is stored without outputs.
+
 ## How the self-improvement loop works
 
 1. **Ingest** a document: OCR → correct → embed → index.
